@@ -1,0 +1,550 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model account {
+  account_id      Decimal       @id @default(0) @db.Decimal(8, 0)
+  username        String?       @db.VarChar(60)
+  password        String?       @db.VarChar(60)
+  account_type_id Decimal?      @db.Decimal(2, 0)
+  name            String?       @db.VarChar(60)
+  sexo            Decimal       @db.Decimal(2, 0)
+  birthday        DateTime      @db.Date
+  cpf             String        @db.VarChar(16)
+  email           String?       @db.VarChar(60)
+  phone           String?       @db.VarChar(19)
+  cell            String        @db.VarChar(16)
+  address         String?       @db.VarChar(200)
+  number          Decimal       @db.Decimal(9, 0)
+  district        String        @db.VarChar(200)
+  cep             String        @db.VarChar(12)
+  complement      String        @db.VarChar(200)
+  city            String?       @db.VarChar(50)
+  state_id        String?       @db.Char(2)
+  loja            String        @db.VarChar(200)
+  find            String        @db.VarChar(200)
+  status          Decimal?      @db.Decimal(1, 0)
+  image_id        Decimal?      @db.Decimal(9, 0)
+  date_added      DateTime?     @db.DateTime(0)
+  date_modified   DateTime?     @db.DateTime(0)
+  date_last_login DateTime?     @db.DateTime(0)
+  config          config[]
+  config_mail     config_mail[]
+  image           image[]
+  page            page[]
+
+  @@index([account_type_id], map: "account_type_id")
+  @@index([password, status], map: "idx_1")
+  @@index([email], map: "idx_2")
+  @@index([username], map: "idx_3")
+  @@index([name], map: "idx_4")
+  @@index([account_type_id, name], map: "idx_5")
+  @@index([account_type_id, status], map: "idx_6")
+  @@index([account_id, account_type_id, status], map: "idx_7")
+  @@index([account_id, status], map: "idx_8")
+  @@index([state_id], map: "state_id")
+}
+
+model account_additional {
+  account_id Decimal @id @default(0) @db.Decimal(8, 0)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model account_certified {
+  id         Decimal  @db.Decimal(9, 0)
+  idAccount  Decimal  @db.Decimal(9, 0)
+  idCourse   Decimal? @db.Decimal(8, 0)
+  certified  Decimal  @db.Decimal(3, 0)
+  date_added DateTime @db.Date
+
+  @@ignore
+}
+
+model account_type {
+  account_type_id Decimal @id @default(0) @db.Decimal(2, 0)
+  name            String? @db.VarChar(50)
+}
+
+model banner {
+  banner_id        Decimal        @id @default(0) @db.Decimal(8, 0)
+  banner_format_id Decimal?       @db.Decimal(2, 0)
+  banner_type_id   Decimal?       @db.Decimal(2, 0)
+  title            String?        @db.VarChar(80)
+  link             String?        @db.VarChar(150)
+  new_tab          String?        @db.Char(1)
+  image_id         Decimal?       @db.Decimal(8, 0)
+  content          String?        @db.Text
+  width            Decimal?       @db.Decimal(4, 0)
+  height           Decimal?       @db.Decimal(4, 0)
+  status           Decimal?       @db.Decimal(1, 0)
+  date_added       DateTime?      @db.DateTime(0)
+  date_modified    DateTime?      @db.DateTime(0)
+  banner_format    banner_format? @relation(fields: [banner_format_id], references: [banner_format_id], onDelete: Restrict, onUpdate: Restrict, map: "banner_ibfk_1")
+  banner_type      banner_type?   @relation(fields: [banner_type_id], references: [banner_type_id], onDelete: Restrict, onUpdate: Restrict, map: "banner_ibfk_2")
+  image            image?         @relation(fields: [image_id], references: [image_id], onDelete: Restrict, onUpdate: Restrict, map: "banner_ibfk_3")
+  banner_stats     banner_stats[]
+
+  @@index([banner_format_id], map: "banner_format_id")
+  @@index([banner_type_id], map: "banner_type_id")
+  @@index([image_id], map: "image_id")
+}
+
+model banner_format {
+  banner_format_id Decimal  @id @default(0) @db.Decimal(2, 0)
+  name             String?  @db.VarChar(30)
+  banner           banner[]
+}
+
+model banner_stats {
+  banner_stats_id Decimal   @id @default(0) @db.Decimal(10, 0)
+  banner_id       Decimal?  @db.Decimal(8, 0)
+  datetime        DateTime? @db.DateTime(0)
+  ip              String?   @db.VarChar(40)
+  banner          banner?   @relation(fields: [banner_id], references: [banner_id], onDelete: Restrict, onUpdate: Restrict, map: "banner_stats_ibfk_1")
+
+  @@index([banner_id], map: "banner_id")
+}
+
+model banner_type {
+  banner_type_id Decimal  @id @default(0) @db.Decimal(2, 0)
+  name           String?  @db.VarChar(30)
+  width          Decimal? @db.Decimal(4, 0)
+  height         Decimal? @db.Decimal(4, 0)
+  banner         banner[]
+}
+
+model category {
+  category_id   Decimal   @id @default(0) @db.Decimal(4, 0)
+  name          String?   @db.VarChar(200)
+  description   String?   @db.VarChar(1000)
+  status        Decimal?  @db.Decimal(1, 0)
+  sort_order    Decimal?  @db.Decimal(2, 0)
+  date_added    DateTime? @db.DateTime(0)
+  date_modified DateTime? @db.DateTime(0)
+}
+
+model chat {
+  id        Int      @id @default(autoincrement())
+  usuario   String   @db.VarChar(255)
+  texto     String   @db.Text
+  data_hora DateTime @db.DateTime(0)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model class_attempt {
+  id         Int       @id
+  class_id   Int       @default(0)
+  account_id Decimal   @db.Decimal(8, 0)
+  grade      Decimal?  @db.Decimal(9, 0)
+  status     Int       @db.TinyInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([account_id], map: "idx_1")
+  @@index([status], map: "idx_2")
+}
+
+model config {
+  config_id      Decimal      @id @default(0) @db.Decimal(2, 0)
+  name           String?      @db.VarChar(32)
+  description    String?      @db.VarChar(150)
+  help_info      String?      @db.VarChar(500)
+  config_type_id Decimal?     @db.Decimal(2, 0)
+  content        String?      @db.VarChar(250)
+  sort_order     Decimal?     @db.Decimal(2, 0)
+  account_id     Decimal?     @db.Decimal(8, 0)
+  date_added     DateTime?    @db.DateTime(0)
+  date_modified  DateTime?    @db.DateTime(0)
+  account        account?     @relation(fields: [account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "config_ibfk_1")
+  config_type    config_type? @relation(fields: [config_type_id], references: [config_type_id], onDelete: Restrict, onUpdate: Restrict, map: "config_ibfk_2")
+
+  @@index([account_id], map: "account_id")
+  @@index([config_type_id], map: "config_type_id")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model config_bak_links {
+  config_id      Decimal   @default(0) @db.Decimal(2, 0)
+  name           String?   @db.VarChar(32)
+  description    String?   @db.VarChar(150)
+  help_info      String?   @db.VarChar(500)
+  config_type_id Decimal?  @db.Decimal(2, 0)
+  content        String?   @db.VarChar(250)
+  sort_order     Decimal?  @db.Decimal(2, 0)
+  account_id     Decimal?  @db.Decimal(8, 0)
+  date_added     DateTime? @db.DateTime(0)
+  date_modified  DateTime? @db.DateTime(0)
+
+  @@ignore
+}
+
+model config_mail {
+  config_mail_id Decimal   @id @default(0) @db.Decimal(2, 0)
+  name           String?   @db.VarChar(32)
+  mailer         String?   @db.VarChar(8)
+  authenticate   String?   @db.Char(1)
+  charset        String?   @db.VarChar(12)
+  port           Decimal?  @db.Decimal(4, 0)
+  security       String?   @db.Char(3)
+  host           String?   @db.VarChar(80)
+  username       String?   @db.VarChar(80)
+  password       String?   @db.VarChar(20)
+  from_email     String?   @db.VarChar(80)
+  from_name      String?   @db.VarChar(80)
+  account_id     Decimal?  @db.Decimal(8, 0)
+  date_added     DateTime? @db.DateTime(0)
+  date_modified  DateTime? @db.DateTime(0)
+  account        account?  @relation(fields: [account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "config_mail_ibfk_1")
+
+  @@index([account_id], map: "account_id")
+}
+
+model config_type {
+  config_type_id Decimal  @id @default(0) @db.Decimal(2, 0)
+  name           String?  @db.VarChar(50)
+  config         config[]
+}
+
+model course {
+  id_course     Decimal  @id @db.Decimal(9, 0)
+  title         String   @db.VarChar(200)
+  description   String   @db.Text
+  type          Int
+  average       Decimal  @db.Decimal(9, 0)
+  status        Int
+  teacher_id    Int
+  price         Decimal  @db.Decimal(10, 2)
+  image_id      Decimal  @db.Decimal(9, 0)
+  workload      String   @db.VarChar(300)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  id_user       Decimal  @db.Decimal(9, 0)
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model course_bak_links {
+  id_course     Decimal  @db.Decimal(9, 0)
+  title         String   @db.VarChar(200)
+  description   String   @db.Text
+  type          Int
+  average       Decimal  @db.Decimal(9, 0)
+  status        Int
+  teacher_id    Int
+  price         Decimal  @db.Decimal(10, 2)
+  image_id      Decimal  @db.Decimal(9, 0)
+  workload      String   @db.VarChar(300)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  id_user       Decimal  @db.Decimal(9, 0)
+
+  @@ignore
+}
+
+model course_class {
+  id_class      Decimal  @id @db.Decimal(9, 0)
+  title         String   @db.VarChar(200)
+  description   String   @db.Text
+  status        Int
+  image_id      Decimal  @db.Decimal(9, 0)
+  average       Decimal  @db.Decimal(9, 0)
+  orden         Int
+  additional    String   @db.VarChar(600)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  id_user       Decimal  @db.Decimal(9, 0)
+  id_module     Decimal  @db.Decimal(9, 0)
+
+  @@index([id_class, id_module], map: "idx_1")
+  @@index([id_module], map: "idx_2")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model course_class_bak_links {
+  id_class      Decimal  @db.Decimal(9, 0)
+  title         String   @db.VarChar(200)
+  description   String   @db.Text
+  status        Int
+  image_id      Decimal  @db.Decimal(9, 0)
+  average       Decimal  @db.Decimal(9, 0)
+  orden         Int
+  additional    String   @db.VarChar(600)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  id_user       Decimal  @db.Decimal(9, 0)
+  id_module     Decimal  @db.Decimal(9, 0)
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model course_module {
+  id_module     Decimal  @db.Decimal(9, 0)
+  title         String   @db.VarChar(200)
+  description   String   @db.Text
+  status        Int
+  average       Decimal  @db.Decimal(9, 0)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  id_user       Decimal  @db.Decimal(9, 0)
+  id_course     Decimal  @db.Decimal(9, 0)
+
+  @@index([id_course], map: "idx_1")
+  @@ignore
+}
+
+model course_student {
+  id         Decimal   @id @db.Decimal(9, 0)
+  id_student Decimal?  @db.Decimal(9, 0)
+  account_id Decimal?  @db.Decimal(9, 0)
+  id_course  Decimal?  @db.Decimal(9, 0)
+  status     Int?
+  date_added DateTime? @db.DateTime(0)
+
+  @@index([id_student], map: "idx_1")
+  @@index([account_id, id_course, id_student], map: "idx_2")
+  @@index([id_course, id_student], map: "idx_3")
+}
+
+model image {
+  image_id   Decimal   @id @default(0) @db.Decimal(8, 0)
+  name       String?   @db.VarChar(100)
+  legend     String?   @db.VarChar(250)
+  status     Decimal?  @db.Decimal(1, 0)
+  account_id Decimal?  @db.Decimal(8, 0)
+  date_added DateTime? @db.DateTime(0)
+  banner     banner[]
+  account    account?  @relation(fields: [account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "image_ibfk_1")
+
+  @@index([account_id], map: "account_id")
+}
+
+model log {
+  id         Int      @id @default(autoincrement())
+  account_id Int?
+  page       String   @db.VarChar(240)
+  course_id  Int?
+  class_id   Int?
+  date_added DateTime @db.DateTime(0)
+}
+
+model mensagem {
+  fn_mensagem_id     Decimal  @id @db.Decimal(8, 0)
+  fn_remetente_id    Decimal  @db.Decimal(8, 0)
+  fn_destinatario_id Decimal  @db.Decimal(8, 0)
+  fc_mensagem        String   @db.VarChar(2500)
+  fc_status          String   @db.VarChar(2)
+  fd_added           DateTime @db.DateTime(0)
+  fd_update          DateTime @db.DateTime(0)
+
+  @@index([fn_destinatario_id, fn_remetente_id], map: "idx_1")
+}
+
+model page {
+  page_id       Decimal   @id @default(0) @db.Decimal(6, 0)
+  title         String?   @db.VarChar(70)
+  content       String?   @db.Text
+  type          String?   @db.Char(1)
+  fixed         String?   @db.Char(1)
+  status        Decimal?  @db.Decimal(1, 0)
+  account_id    Decimal?  @db.Decimal(8, 0)
+  date_added    DateTime? @db.DateTime(0)
+  date_modified DateTime? @db.DateTime(0)
+  account       account?  @relation(fields: [account_id], references: [account_id], onDelete: Restrict, onUpdate: Restrict, map: "page_ibfk_1")
+
+  @@index([account_id], map: "account_id")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model page_bak_links {
+  page_id       Decimal   @default(0) @db.Decimal(6, 0)
+  title         String?   @db.VarChar(70)
+  content       String?   @db.Text
+  type          String?   @db.Char(1)
+  fixed         String?   @db.Char(1)
+  status        Decimal?  @db.Decimal(1, 0)
+  account_id    Decimal?  @db.Decimal(8, 0)
+  date_added    DateTime? @db.DateTime(0)
+  date_modified DateTime? @db.DateTime(0)
+
+  @@ignore
+}
+
+model post {
+  post_id       Decimal   @id @default(0) @db.Decimal(10, 0)
+  title         String?   @db.VarChar(200)
+  content       String?   @db.Text
+  summary       String?   @db.VarChar(300)
+  tags          String?   @db.VarChar(200)
+  status        Decimal?  @db.Decimal(1, 0)
+  account_id    Decimal?  @db.Decimal(8, 0)
+  date_added    DateTime? @db.DateTime(0)
+  date_modified DateTime? @db.DateTime(0)
+  views         Decimal?  @db.Decimal(10, 0)
+  architect_id  Decimal?  @db.Decimal(4, 0)
+
+  @@index([account_id], map: "account_id")
+  @@index([architect_id], map: "architect_id")
+}
+
+model post_category {
+  post_id     Decimal @default(0) @db.Decimal(10, 0)
+  category_id Decimal @default(0) @db.Decimal(4, 0)
+
+  @@id([post_id, category_id])
+  @@index([category_id], map: "category_id")
+}
+
+model post_image {
+  post_id  Decimal  @default(0) @db.Decimal(10, 0)
+  image_id Decimal  @default(0) @db.Decimal(8, 0)
+  featured Decimal? @db.Decimal(1, 0)
+
+  @@id([post_id, image_id])
+  @@index([image_id], map: "image_id")
+}
+
+model quis_answered {
+  fn_answered_id Decimal  @id @db.Decimal(10, 0)
+  fn_answer_id   Decimal  @db.Decimal(10, 0)
+  fc_value       String   @db.VarChar(600)
+  fc_user        String   @db.VarChar(200)
+  fd_date        DateTime @db.DateTime(0)
+}
+
+model quiz_account {
+  id          Int      @id @default(autoincrement())
+  attempt_id  Int?
+  account_id  Int?
+  question_id Int?
+  answer_id   Int?
+  grade       Int?     @db.TinyInt
+  time        Int?     @db.TinyInt
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+
+  @@index([account_id, answer_id, attempt_id, question_id], map: "idx_1")
+}
+
+model quiz_answer {
+  fn_answer_id   Decimal  @id @default(0) @db.Decimal(10, 0)
+  fn_question_id Decimal? @db.Decimal(8, 0)
+  fn_index       Decimal? @db.Decimal(1, 0)
+  fc_title       String?  @db.VarChar(600)
+  fc_nota        Decimal? @db.Decimal(10, 0)
+  fc_status      String?  @db.Char(1)
+  fn_account_id  Decimal? @db.Decimal(8, 0)
+  fd_record      DateTime @default(now()) @db.Timestamp(0)
+  fd_update      DateTime @default(dbgenerated("('0000-00-00 00:00:00')")) @db.Timestamp(0)
+
+  @@index([fn_answer_id], map: "idx_1")
+  @@index([fn_question_id], map: "idx_2")
+}
+
+model quiz_question {
+  fn_question_id Decimal  @id @default(0) @db.Decimal(8, 0)
+  fc_title       String?  @db.VarChar(600)
+  fc_status      String?  @db.Char(1)
+  id_class       Decimal  @db.Decimal(9, 0)
+  fn_account_id  Decimal? @db.Decimal(8, 0)
+  fc_type        String   @db.VarChar(2)
+  order          Int
+  fd_record      DateTime @default(now()) @db.Timestamp(0)
+  fd_update      DateTime @default(dbgenerated("('0000-00-00 00:00:00')")) @db.Timestamp(0)
+
+  @@index([fc_status, fn_question_id, id_class], map: "idx_1")
+  @@index([id_class], map: "idx_2")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model quiz_question_bak_links {
+  fn_question_id Decimal  @default(0) @db.Decimal(8, 0)
+  fc_title       String?  @db.VarChar(600)
+  fc_status      String?  @db.Char(1)
+  id_class       Decimal  @db.Decimal(9, 0)
+  fn_account_id  Decimal? @db.Decimal(8, 0)
+  fc_type        String   @db.VarChar(2)
+  order          Int
+  fd_record      DateTime @default(now()) @db.Timestamp(0)
+  fd_update      DateTime @default(dbgenerated("('0000-00-00 00:00:00')")) @db.Timestamp(0)
+
+  @@ignore
+}
+
+model register {
+  register_id Decimal  @id @db.Decimal(9, 0)
+  account_id  Decimal  @db.Decimal(9, 0)
+  course_id   Decimal  @db.Decimal(9, 0)
+  cod         String   @db.VarChar(200)
+  status      Decimal  @db.Decimal(3, 0)
+  date_added  DateTime @db.DateTime(0)
+
+  @@index([account_id, course_id, status], map: "idx_1")
+}
+
+model seo {
+  seo_id      Decimal @id @default(0) @db.Decimal(10, 0)
+  query       String? @db.VarChar(250)
+  title       String? @db.VarChar(70)
+  description String? @db.VarChar(170)
+  keywords    String? @db.VarChar(200)
+  robots      String? @db.VarChar(30)
+}
+
+model slider {
+  slider_id     Decimal   @id @default(0) @db.Decimal(2, 0)
+  identifier    String?   @db.VarChar(30)
+  name          String?   @db.VarChar(100)
+  width         Decimal?  @db.Decimal(4, 0)
+  height        Decimal?  @db.Decimal(4, 0)
+  status        Decimal?  @db.Decimal(1, 0)
+  account_id    Decimal?  @db.Decimal(8, 0)
+  date_added    DateTime? @db.DateTime(0)
+  date_modified DateTime? @db.DateTime(0)
+
+  @@index([account_id], map: "account_id")
+}
+
+model slider_item {
+  slider_item_id Decimal   @id @default(0) @db.Decimal(4, 0)
+  slider_id      Decimal?  @db.Decimal(2, 0)
+  title          String?   @db.VarChar(100)
+  link           String?   @db.VarChar(150)
+  new_tab        Decimal?  @db.Decimal(1, 0)
+  text           String?   @db.VarChar(80)
+  image_id       Decimal?  @db.Decimal(8, 0)
+  sort_order     Decimal?  @db.Decimal(2, 0)
+  status         Decimal?  @db.Decimal(1, 0)
+  account_id     Decimal?  @db.Decimal(8, 0)
+  date_added     DateTime? @db.DateTime(0)
+  date_modified  DateTime? @db.DateTime(0)
+
+  @@index([account_id], map: "account_id")
+  @@index([image_id], map: "image_id")
+  @@index([slider_id], map: "slider_id")
+}
+
+model state {
+  state_id String  @id @default("") @db.Char(2)
+  name     String? @db.VarChar(25)
+}
+
+model static_block {
+  static_block_id Decimal   @id @default(0) @db.Decimal(4, 0)
+  name            String?   @db.VarChar(32)
+  title           String?   @db.VarChar(100)
+  content         String?   @db.Text
+  status          Decimal?  @db.Decimal(1, 0)
+  date_added      DateTime? @db.DateTime(0)
+  date_modified   DateTime? @db.DateTime(0)
+}
+
+model url_alias {
+  url_alias_id Decimal @id @default(0) @db.Decimal(10, 0)
+  query        String? @db.VarChar(250)
+  alias        String? @db.VarChar(250)
+
+  @@index([alias], map: "idx_1")
+}

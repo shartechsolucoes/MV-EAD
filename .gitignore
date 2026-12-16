@@ -1,0 +1,16 @@
+# Dados reais e cópias locais: nunca versionar
+backups/
+**/.env
+!**/.env.example
+**/storage/
+
+# Dependências e builds
+**/node_modules/
+**/.next/
+**/.next-preview/
+**/dist/
+**/*.tsbuildinfo
+
+# Sistema
+.DS_Store
+Thumbs.db

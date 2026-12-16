@@ -1,0 +1,523 @@
+// Banco novo `ead_mv_new`. O banco antigo `ead_mv` está documentado em legacy/ead_mv.prisma e não é alterado por este schema.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum EnrollmentRequestStatus {
+  PENDING
+  APPROVED
+}
+
+enum AttemptStatus {
+  OPEN
+  COMPLETED
+}
+
+model AccountType {
+  id       Int       @id @db.UnsignedTinyInt
+  name     String    @db.VarChar(50)
+  accounts Account[]
+
+  @@map("account_types")
+}
+
+model State {
+  id       String    @id @db.Char(2)
+  name     String    @db.VarChar(25)
+  accounts Account[]
+
+  @@map("states")
+}
+
+model Account {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  username       String    @db.VarChar(60)
+  email          String?   @unique @db.VarChar(160)
+  passwordHash   String    @map("password_hash") @db.VarChar(60)
+  accountTypeId  Int       @map("account_type_id") @db.UnsignedTinyInt
+  name           String    @db.VarChar(120)
+  sex            Int?      @db.UnsignedTinyInt
+  birthday       DateTime? @db.Date
+  cpf            String?   @db.VarChar(16)
+  phone          String?   @db.VarChar(19)
+  cell           String?   @db.VarChar(16)
+  address        String?   @db.VarChar(200)
+  addressNumber  String?   @map("address_number") @db.VarChar(10)
+  district       String?   @db.VarChar(200)
+  cep            String?   @db.VarChar(12)
+  complement     String?   @db.VarChar(200)
+  city           String?   @db.VarChar(50)
+  stateId        String?   @map("state_id") @db.Char(2)
+  store          String?   @db.VarChar(200)
+  referralSource String?   @map("referral_source") @db.VarChar(200)
+  active         Boolean   @default(true)
+  imageId        Int?      @map("image_id") @db.UnsignedInt
+  // Empresa do aluno; o coordenador acompanha os alunos da mesma empresa na área do aluno.
+  companyId      Int?      @map("company_id") @db.UnsignedInt
+  coordinator    Boolean   @default(false)
+  lastLoginAt    DateTime? @map("last_login_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  accountType        AccountType         @relation(fields: [accountTypeId], references: [id])
+  state              State?              @relation(fields: [stateId], references: [id])
+  image              Image?              @relation("AccountAvatar", fields: [imageId], references: [id], onDelete: SetNull)
+  uploadedImages     Image[]             @relation("ImageUploader")
+  pages              Page[]
+  enrollmentRequests EnrollmentRequest[]
+  enrollments        Enrollment[]
+  certificates       Certificate[]
+  attempts           Attempt[]
+  accessLogs         AccessLog[]
+  passwordResets     PasswordReset[]
+
+  // Sem unique: há 11 usernames repetidos em contas ativas, a resolver antes do corte.
+  attemptExtras AttemptExtra[]
+  conversations Conversation[]
+  messages      Message[]
+  lastLessons   LastLesson[]
+  company       Company?      @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([username])
+  @@index([companyId])
+  @@index([accountTypeId, active])
+  @@index([name])
+  @@map("accounts")
+}
+
+model PasswordReset {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int       @map("account_id") @db.UnsignedInt
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("password_resets")
+}
+
+model Course {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  type        Int
+  average     Decimal  @db.Decimal(5, 2)
+  active      Boolean  @default(true)
+  teacherId   Int?     @map("teacher_id") @db.UnsignedInt
+  price       Decimal  @db.Decimal(10, 2)
+  imageId     Int?     @map("image_id") @db.UnsignedInt
+  workload    String   @db.VarChar(300)
+  // Aviso do curso para os alunos (HTML), mostrado na página do curso e nas aulas.
+  message     String?  @db.Text
+  // Cor do hotsite (#rrggbb). Nulo usa a cor padrão do site.
+  color       String?  @db.Char(7)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  image              Image?              @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  modules            Module[]
+  enrollmentRequests EnrollmentRequest[]
+  enrollments        Enrollment[]
+  certificates       Certificate[]
+
+  conversations Conversation[]
+  lastLessons   LastLesson[]
+  hotsite       Hotsite?
+  materials     Material[]
+
+  certificateTemplate CertificateTemplate?
+
+  @@index([active])
+  @@map("courses")
+}
+
+// Página de divulgação do curso. Só existe no banco novo: a importação não mexe aqui.
+model Hotsite {
+  courseId        Int      @id @map("course_id") @db.UnsignedInt
+  domain          String?  @unique @db.VarChar(190)
+  summary         String?  @db.VarChar(400)
+  ctaLabel        String?  @map("cta_label") @db.VarChar(40)
+  art             String?  @db.VarChar(20)
+  imageName       String?  @map("image_name") @db.VarChar(100)
+  imageFlip       Boolean  @default(true) @map("image_flip")
+  logoName        String?  @map("logo_name") @db.VarChar(100)
+  showPrice       Boolean  @default(false) @map("show_price")
+  showCertificate Boolean  @default(true) @map("show_certificate")
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("hotsites")
+}
+
+// Modelo do certificado do curso. Só existe no banco novo: a importação não mexe aqui.
+model CertificateTemplate {
+  courseId       Int      @id @map("course_id") @db.UnsignedInt
+  enabled        Boolean  @default(false)
+  title          String   @db.VarChar(80)
+  intro          String   @db.VarChar(160)
+  body           String   @db.VarChar(500)
+  color          String   @db.Char(7)
+  sign1Name      String?  @map("sign1_name") @db.VarChar(80)
+  sign1Role      String?  @map("sign1_role") @db.VarChar(80)
+  sign2Name      String?  @map("sign2_name") @db.VarChar(80)
+  sign2Role      String?  @map("sign2_role") @db.VarChar(80)
+  backgroundFile String?  @map("background_file") @db.VarChar(60)
+  logoFile       String?  @map("logo_file") @db.VarChar(60)
+  sign1File      String?  @map("sign1_file") @db.VarChar(60)
+  sign2File      String?  @map("sign2_file") @db.VarChar(60)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("certificate_templates")
+}
+
+// Material complementar enviado pelo painel. Sem aula, vale para o curso inteiro. Só existe no banco novo.
+model Material {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  courseId     Int      @map("course_id") @db.UnsignedInt
+  lessonId     Int?     @map("lesson_id") @db.UnsignedInt
+  title        String   @db.VarChar(150)
+  fileName     String   @map("file_name") @db.VarChar(60)
+  originalName String   @map("original_name") @db.VarChar(200)
+  size         Int      @db.UnsignedInt
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  course Course  @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lesson Lesson? @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+
+  @@index([courseId, active])
+  @@index([lessonId])
+  @@map("materials")
+}
+
+model Module {
+  id            Int       @id @default(autoincrement()) @db.UnsignedInt
+  courseId      Int       @map("course_id") @db.UnsignedInt
+  title         String    @db.VarChar(200)
+  description   String    @db.Text
+  active        Boolean   @default(true)
+  average       Decimal   @db.Decimal(5, 2)
+  availableFrom DateTime? @map("available_from")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  course  Course   @relation(fields: [courseId], references: [id])
+  lessons Lesson[]
+
+  @@index([courseId, active, title])
+  @@map("modules")
+}
+
+model Lesson {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  moduleId    Int      @map("module_id") @db.UnsignedInt
+  title       String   @db.VarChar(200)
+  description String   @db.Text
+  active      Boolean  @default(true)
+  average     Decimal  @db.Decimal(5, 2)
+  sortOrder   Int      @map("sort_order")
+  materialUrl String?  @map("material_url") @db.VarChar(600)
+  imageId     Int?     @map("image_id") @db.UnsignedInt
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  module        Module         @relation(fields: [moduleId], references: [id])
+  image         Image?         @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  questions     Question[]
+  attempts      Attempt[]
+  attemptExtras AttemptExtra[]
+  lastLessons   LastLesson[]
+  materials     Material[]
+
+  @@index([moduleId, sortOrder])
+  @@map("lessons")
+}
+
+// Solicitação de acesso (`register` no banco antigo).
+model EnrollmentRequest {
+  id        Int                     @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int                     @map("account_id") @db.UnsignedInt
+  courseId  Int                     @map("course_id") @db.UnsignedInt
+  status    EnrollmentRequestStatus @default(PENDING)
+  createdAt DateTime                @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+
+  @@unique([accountId, courseId])
+  @@index([status, createdAt])
+  @@index([courseId])
+  @@map("enrollment_requests")
+}
+
+// Acesso ao curso (`course_student`). No banco antigo, status 0 = tem acesso e 1 = revogado.
+model Enrollment {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int      @map("account_id") @db.UnsignedInt
+  courseId  Int      @map("course_id") @db.UnsignedInt
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+
+  @@unique([accountId, courseId])
+  @@index([courseId, active])
+  @@index([createdAt])
+  @@map("enrollments")
+}
+
+model Certificate {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int       @map("account_id") @db.UnsignedInt
+  courseId  Int       @map("course_id") @db.UnsignedInt
+  issued    Boolean   @default(false)
+  // Dia em que a equipe marcou; nulo nos importados, cuja data o sistema antigo não guardou.
+  issuedAt  DateTime? @map("issued_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+
+  @@unique([accountId, courseId])
+  @@index([courseId])
+  @@map("certificates")
+}
+
+model Question {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  lessonId  Int      @map("lesson_id") @db.UnsignedInt
+  title     String   @db.VarChar(600)
+  type      String   @db.VarChar(2)
+  active    Boolean  @default(true)
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lesson  Lesson          @relation(fields: [lessonId], references: [id])
+  answers Answer[]
+  given   AttemptAnswer[]
+
+  @@index([lessonId, active, sortOrder])
+  @@map("questions")
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  questionId Int      @map("question_id") @db.UnsignedInt
+  title      String   @db.VarChar(600)
+  score      Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  question Question        @relation(fields: [questionId], references: [id])
+  given    AttemptAnswer[]
+
+  @@index([questionId, active])
+  @@map("answers")
+}
+
+model Attempt {
+  id        Int           @id @default(autoincrement()) @db.UnsignedInt
+  lessonId  Int           @map("lesson_id") @db.UnsignedInt
+  accountId Int           @map("account_id") @db.UnsignedInt
+  grade     Decimal?      @db.Decimal(5, 2)
+  status    AttemptStatus @default(OPEN)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  lesson  Lesson          @relation(fields: [lessonId], references: [id])
+  account Account         @relation(fields: [accountId], references: [id])
+  answers AttemptAnswer[]
+
+  @@index([accountId, lessonId, status])
+  @@index([lessonId])
+  @@map("attempts")
+}
+
+model AttemptAnswer {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  attemptId  Int      @map("attempt_id") @db.UnsignedInt
+  questionId Int      @map("question_id") @db.UnsignedInt
+  answerId   Int      @map("answer_id") @db.UnsignedInt
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+  answer   Answer   @relation(fields: [answerId], references: [id])
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@index([answerId])
+  @@map("attempt_answers")
+}
+
+model AccessLog {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  accountId Int?     @map("account_id") @db.UnsignedInt
+  page      String   @db.VarChar(240)
+  courseId  Int?     @map("course_id") @db.UnsignedInt
+  lessonId  Int?     @map("lesson_id") @db.UnsignedInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId, createdAt])
+  @@index([courseId, createdAt])
+  @@map("access_logs")
+}
+
+model Image {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  name      String?  @db.VarChar(100)
+  legend    String?  @db.VarChar(250)
+  active    Boolean  @default(true)
+  accountId Int?     @map("account_id") @db.UnsignedInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  uploader Account?  @relation("ImageUploader", fields: [accountId], references: [id], onDelete: SetNull)
+  avatarOf Account[] @relation("AccountAvatar")
+  courses  Course[]
+  lessons  Lesson[]
+
+  @@index([accountId])
+  @@map("images")
+}
+
+model Page {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  title     String?  @db.VarChar(70)
+  content   String?  @db.Text
+  type      String?  @db.Char(1)
+  fixed     String?  @db.Char(1)
+  active    Boolean  @default(true)
+  accountId Int?     @map("account_id") @db.UnsignedInt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  account Account? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@index([accountId])
+  @@map("pages")
+}
+
+// Registros do banco antigo que não puderam ser importados, para auditoria.
+model ImportRejection {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  sourceTable String   @map("source_table") @db.VarChar(64)
+  sourceId    String?  @map("source_id") @db.VarChar(64)
+  reason      String   @db.VarChar(120)
+  payload     Json
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([sourceTable, reason])
+  @@map("import_rejections")
+}
+
+// Tentativas além do limite padrão (3), liberadas pelo admin por aluno e aula.
+model AttemptExtra {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int      @map("account_id") @db.UnsignedInt
+  lessonId  Int      @map("lesson_id") @db.UnsignedInt
+  extra     Int      @db.UnsignedTinyInt
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+  lesson  Lesson  @relation(fields: [lessonId], references: [id])
+
+  @@unique([accountId, lessonId])
+  @@index([lessonId])
+  @@map("attempt_extras")
+}
+
+enum ConversationStatus {
+  OPEN
+  CLOSED
+}
+
+// Conversa do aluno com a equipe. As datas de leitura marcam o que cada lado ainda não viu.
+model Conversation {
+  id            Int                @id @default(autoincrement()) @db.UnsignedInt
+  accountId     Int                @map("account_id") @db.UnsignedInt
+  courseId      Int?               @map("course_id") @db.UnsignedInt
+  subject       String             @db.VarChar(150)
+  status        ConversationStatus @default(OPEN)
+  lastMessageAt DateTime           @default(now()) @map("last_message_at")
+  lastFromStaff Boolean            @default(false) @map("last_from_staff")
+  studentReadAt DateTime?          @map("student_read_at")
+  staffReadAt   DateTime?          @map("staff_read_at")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  account  Account   @relation(fields: [accountId], references: [id])
+  course   Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@index([accountId, lastMessageAt])
+  @@index([status, lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             Int      @id @default(autoincrement()) @db.UnsignedInt
+  conversationId Int      @map("conversation_id") @db.UnsignedInt
+  authorId       Int      @map("author_id") @db.UnsignedInt
+  fromStaff      Boolean  @map("from_staff")
+  body           String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       Account      @relation(fields: [authorId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@index([authorId])
+  @@map("messages")
+}
+
+// Última aula aberta pelo aluno em cada curso: é para onde o "Continuar" leva.
+model LastLesson {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  accountId Int      @map("account_id") @db.UnsignedInt
+  courseId  Int      @map("course_id") @db.UnsignedInt
+  lessonId  Int      @map("lesson_id") @db.UnsignedInt
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+  course  Course  @relation(fields: [courseId], references: [id])
+  lesson  Lesson  @relation(fields: [lessonId], references: [id])
+
+  @@unique([accountId, courseId])
+  @@index([courseId])
+  @@index([lessonId])
+  @@map("last_lessons")
+}
+
+// Empresa (loja) dos alunos. Fica fora da limpeza do import-legacy: o cadastro feito no painel é mantido.
+model Company {
+  id        Int            @id @default(autoincrement()) @db.UnsignedInt
+  name      String         @unique @db.VarChar(200)
+  createdAt DateTime       @default(now()) @map("created_at")
+  accounts  Account[]
+  aliases   CompanyAlias[]
+
+  @@map("companies")
+}
+
+// Grafias do campo "loja" que levam a uma empresa. O import usa para ligar os alunos; mesclar empresas move as grafias.
+model CompanyAlias {
+  key       String  @id @db.VarChar(200)
+  companyId Int     @map("company_id") @db.UnsignedInt
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId])
+  @@map("company_aliases")
+}

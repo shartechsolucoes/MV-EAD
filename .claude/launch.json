@@ -1,0 +1,67 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ead-site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "ead-site",
+        "run",
+        "start"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "ead-dash",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "ead-dash",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "ead-api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const e={...process.env,JWT_SECRET:process.env.JWT_SECRET||require('crypto').randomBytes(32).toString('hex'),CORS_ORIGIN:'http://localhost:3000,http://localhost:5173'};require('child_process').spawn('npm',['--prefix','ead-api','run','dev'],{stdio:'inherit',shell:true,env:e})"
+      ],
+      "port": 3300
+    },
+    {
+      "name": "ead-site-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "require('child_process').spawn('npx',['next','dev','-p','3002'],{cwd:'ead-site',stdio:'inherit',shell:true,env:{...process.env,NEXT_DIST_DIR:'.next-preview'}})"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "ead-dash-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "ead-dash",
+        "exec",
+        "--",
+        "vite",
+        "preview",
+        "ead-dash",
+        "--config",
+        "ead-dash/vite.rede.config.ts",
+        "--port",
+        "5175"
+      ],
+      "port": 5175
+    }
+  ]
+}
